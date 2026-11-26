@@ -7,6 +7,7 @@ function bindTouchBoard(board) {
   var boardBounds, measuredCard, cardMiddle, lastHitTime = -Infinity;
   var paintedX, paintedY;
   var crumb;
+  var pathTimer, pathEdge = 0, pathBounds;
   var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function queueAim() {
@@ -33,7 +34,7 @@ function bindTouchBoard(board) {
   }
 
   function invalidateBounds() {
-    boardBounds = measuredCard = null;
+    pathBounds = boardBounds = measuredCard = null;
     queueAim();
   }
 
@@ -45,6 +46,9 @@ function bindTouchBoard(board) {
     frame = 0;
     clearTimeout(hold);
     clearInterval(pageTimer);
+    clearInterval(pathTimer);
+    pathEdge = 0;
+    pathBounds = null;
     edge = 0;
     boardBounds = measuredCard = paintedX = paintedY = null;
     lastHitTime = -Infinity;
@@ -58,6 +62,23 @@ function bindTouchBoard(board) {
     }
     if (drag) drag.card.classList.remove('dragging');
     drag = preview = target = reference = null;
+  }
+
+  function updatePathScroll(hit, x) {
+    var path = els.crumbs;
+    var direction = 0;
+    if (hit && path.contains(hit)) {
+      var rect = pathBounds || (pathBounds = path.getBoundingClientRect());
+      if (x < rect.left + 36 && path.scrollLeft > 1) direction = -1;
+      if (x > rect.right - 36 && path.scrollLeft + path.clientWidth < path.scrollWidth - 1) direction = 1;
+    }
+    if (direction === pathEdge) return;
+    clearInterval(pathTimer);
+    pathEdge = direction;
+    if (direction) pathTimer = setInterval(function() {
+      path.scrollLeft += direction * 8;
+      queueAim();
+    }, 32);
   }
 
   function page() {
@@ -89,6 +110,7 @@ function bindTouchBoard(board) {
     var direction = y >= rect.top && y <= rect.bottom ?
       (x < rect.left + 32 ? -1 : x > rect.right - 32 ? 1 : 0) : 0;
     var hit = document.elementFromPoint(direction ? rect.left + rect.width / 2 : x, y);
+    updatePathScroll(hit, x);
     var column = hit && hit.closest('.column');
     var card = !direction && hit ? hit.closest('.card') : null;
     var level = hit && hit.closest('.crumbs button[data-board-id]');
@@ -132,7 +154,7 @@ function bindTouchBoard(board) {
 
   // Horizontal paging leaves vertical card midpoints unchanged.
   window.addEventListener('scroll', function(e) {
-    if (e.target === board) queueAim();
+    if (e.target === board || e.target === els.crumbs) queueAim();
     else if (preview) invalidateBounds();
   }, {capture: true, passive: true});
   window.addEventListener('resize', invalidateBounds);
