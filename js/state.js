@@ -318,6 +318,7 @@ function loadState() {
 function persist() {
   if (!state) return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (typeof kanbanSync !== 'undefined') kanbanSync.onPersist();
 }
 
 /* ==================== Recalculation ==================== */

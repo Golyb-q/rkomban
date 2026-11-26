@@ -243,6 +243,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   updateBrowserHistory('replace');
   render();
+  kanbanSync.init();
 
   window.addEventListener('popstate', function(ev) {
     var id = ev.state && ev.state.currentId ? ev.state.currentId : taskIdFromLocation();

@@ -23,12 +23,14 @@
         <div class="stats-badge" id="stats">0 задач</div>
         <button class="icon-btn" id="menuBtn" title="Меню">⋯</button>
         <div class="menu" id="menu">
+          <button class="button" id="syncBtn">Синхронизация Nostr</button>
           <button class="button" id="exportBtn">Экспорт JSON</button>
           <button class="button" id="importBtn">Импорт JSON</button>
           <button class="button" id="addColumnBtn">Добавить столбец</button>
           <button class="button danger" id="resetBtn">Сбросить демо</button>
         </div>
       </div>
+      <button class="icon-btn sync-indicator" id="syncIndicator" type="button" aria-haspopup="dialog" aria-label="Синхронизация отключена" title="Синхронизация отключена"></button>
     </section>
 
     <section class="toolbar">
@@ -44,9 +46,45 @@
     <section class="board" id="board"></section>
   </div>
 
+  <dialog id="syncDialog" class="sync-dialog" aria-labelledby="syncHeading">
+    <div class="sync-header"><h2 id="syncHeading">Синхронизация Nostr</h2><button class="icon-btn" id="syncClose" title="Закрыть" aria-label="Закрыть">×</button></div>
+    <p id="syncStatus" role="status" aria-live="polite">Синхронизация отключена.</p>
+    <div id="syncDisconnected">
+      <p>Создай секретный ключ или введи существующий. Регистрация не нужна.</p>
+      <button class="button primary" id="syncCreate">Создать ключ</button>
+      <label for="syncKeyInput">Ключ другого устройства (nsec…)</label>
+      <input class="input sync-field" id="syncKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="nsec1…">
+      <button class="button" id="syncConnect">Подключить</button>
+    </div>
+    <div id="syncConnected" hidden>
+      <p>Ключ хранится в этом браузере. Любой, кто его получит, сможет читать и изменять доску.</p>
+      <label for="syncKeyDisplay">Секретный ключ</label>
+      <input class="input sync-field" id="syncKeyDisplay" type="password" readonly autocomplete="off">
+      <div class="sync-actions"><button class="button" id="syncReveal">Показать</button><button class="button" id="syncCopy">Копировать</button></div>
+      <p id="syncKeyFeedback" class="sync-hint" role="status" hidden></p>
+      <div id="syncConflict" hidden>
+        <p id="syncConflictText"></p>
+        <div class="sync-actions"><button class="button" id="syncUseRemote">Принять сетевую версию</button><button class="button danger" id="syncUseLocal">Опубликовать локальную</button></div>
+      </div>
+      <div class="sync-actions"><button class="button primary" id="syncNow">Синхронизировать</button><button class="button danger" id="syncDisconnect">Отключить</button></div>
+    </div>
+    <details id="syncRelayDetails">
+      <summary>Релеи Nostr</summary>
+      <button class="button" id="syncCheckRelays">Проверить чтение</button>
+      <ul class="sync-relay-list" id="syncRelayList" tabindex="0" aria-label="Состояние релеев"></ul>
+      <label for="syncRelays">Один WSS-адрес на строку</label>
+      <textarea class="input sync-field" id="syncRelays" rows="4" spellcheck="false"></textarea>
+      <button class="button" id="syncSaveRelays">Сохранить адреса</button>
+      <p id="syncRelayFeedback" class="sync-hint" role="status" hidden></p>
+    </details>
+    <button class="button" id="syncBackup" hidden>Скачать предыдущую локальную доску</button>
+    <p class="sync-hint">Публичные релеи не гарантируют хранение данных. Не теряй ключ и периодически экспортируй JSON.</p>
+  </dialog>
+
   <script src="js/state.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
