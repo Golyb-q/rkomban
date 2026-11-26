@@ -188,7 +188,7 @@ function scrollToHighlightedCard() {
   requestAnimationFrame(function() {
     var card = document.querySelector('.card[data-id="' + highlightId + '"]');
     if (!card) return;
-    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     setTimeout(function() {
       card.classList.remove('highlighted');
       if (highlightId === card.dataset.id) highlightId = null;
@@ -338,7 +338,7 @@ function renderCard(itemId) {
 
 /* ==================== Column ==================== */
 
-function renderColumn(statusId) {
+function renderColumn(statusId, filtered) {
   var column = document.createElement('section');
   column.className = 'column';
   column.dataset.status = statusId;
@@ -409,9 +409,6 @@ function renderColumn(statusId) {
 
   var cards = document.createElement('div');
   cards.className = 'cards';
-  var current = getTask(state.currentId);
-  var children = current && Array.isArray(current.children) ? current.children.slice() : [];
-  var filtered = children.filter(function(id) { return effectiveStatus(id) === statusId; });
   count.textContent = String(filtered.length);
   if (!filtered.length) {
     var empty = document.createElement('div');
@@ -435,12 +432,19 @@ function render(options) {
   if (!getTask(state.currentId) || isLinkTask(getTask(state.currentId))) state.currentId = state.rootId;
   buildBreadcrumbs();
   renderStats();
-  els.board.innerHTML = '';
   var columns = columnIds();
+  var byStatus = new Map(columns.map(function(status) { return [status, []]; }));
+  getTask(state.currentId).children.forEach(function(id) {
+    var task = realTask(id);
+    var status = task && byStatus.has(task.status) ? task.status : plannedStatusId();
+    byStatus.get(status).push(id);
+  });
+  var fragment = document.createDocumentFragment();
   els.board.style.setProperty('--columns-count', String(columns.length));
   columns.forEach(function(statusId) {
-    els.board.appendChild(renderColumn(statusId));
+    fragment.appendChild(renderColumn(statusId, byStatus.get(statusId)));
   });
+  els.board.replaceChildren(fragment);
   restoreScrollState(scrollSnapshot);
   scrollToHighlightedCard();
 }

@@ -2,8 +2,20 @@
 
 function bindTouchBoard(board) {
   var drag, hold, pageTimer, edge = 0, preview, target, reference, placement;
+  var frame = 0;
+  var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function queueAim() {
+    if (!preview || frame) return;
+    frame = requestAnimationFrame(function() {
+      frame = 0;
+      aim();
+    });
+  }
 
   function clear() {
+    cancelAnimationFrame(frame);
+    frame = 0;
     clearTimeout(hold);
     clearInterval(pageTimer);
     edge = 0;
@@ -20,37 +32,38 @@ function bindTouchBoard(board) {
   function aim() {
     var rect = board.getBoundingClientRect();
     var x = drag.x, y = drag.y;
-    preview.style.left = x + 'px';
-    preview.style.top = y + 'px';
-    if (target) target.classList.remove('touch-target');
-    if (reference) reference.classList.remove('drop-before', 'drop-after');
-    var hit = document.elementFromPoint(x, y);
-    target = hit && hit.closest('.column');
-    reference = hit && hit.closest('.card');
     var direction = y >= rect.top && y <= rect.bottom ?
       (x < rect.left + 32 ? -1 : x > rect.right - 32 ? 1 : 0) : 0;
-    if (direction) {
-      // At the paging edge the destination is the main visible column.
-      var center = document.elementFromPoint(rect.left + rect.width / 2, y);
-      target = center && center.closest('.column');
-      reference = null;
+    var hit = document.elementFromPoint(direction ? rect.left + rect.width / 2 : x, y);
+    var column = hit && hit.closest('.column');
+    var card = !direction && hit ? hit.closest('.card') : null;
+    var position = card && card !== drag.card ? getDropPosition({clientY: y}, card) : null;
+    preview.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,calc(-100% - 14px))';
+    if (target !== column) {
+      if (target) target.classList.remove('touch-target');
+      target = column;
+      if (target) target.classList.add('touch-target');
     }
-    if (target) target.classList.add('touch-target');
-    if (reference && reference !== drag.card) {
-      placement = getDropPosition({clientY: y}, reference);
-      reference.classList.add('drop-' + placement);
+    if (reference !== card || placement !== position) {
+      if (reference && placement) reference.classList.remove('drop-' + placement);
+      reference = card;
+      placement = position;
+      if (position) card.classList.add('drop-' + position);
     }
     if (edge !== direction) {
       clearInterval(pageTimer);
       edge = direction;
       if (edge) pageTimer = setInterval(function() {
         var next = target && (edge > 0 ? target.nextElementSibling : target.previousElementSibling);
-        if (next) board.scrollLeft += next.getBoundingClientRect().left - rect.left;
-        aim();
+        if (next) board.scrollTo({
+          left: board.scrollLeft + next.getBoundingClientRect().left - board.getBoundingClientRect().left,
+          behavior: reducedMotion.matches ? 'auto' : 'smooth'
+        });
       }, 500);
     }
   }
 
+  board.addEventListener('scroll', queueAim, {passive: true});
   board.addEventListener('touchstart', function(e) {
     clear();
     var card = e.target.closest('.card');
@@ -82,11 +95,15 @@ function bindTouchBoard(board) {
     e.preventDefault();
     drag.x = touch.clientX;
     drag.y = touch.clientY;
-    aim();
+    queueAim();
   }, {passive: false});
   board.addEventListener('touchend', function(e) {
     if (!preview) { clear(); return; }
     e.preventDefault();
+    var last = e.changedTouches[0];
+    drag.x = last.clientX;
+    drag.y = last.clientY;
+    aim();
     var id = drag.card.dataset.id;
     var status = target && target.dataset.status;
     var ref = reference && reference.dataset.id;
