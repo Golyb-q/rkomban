@@ -43,7 +43,10 @@ function addTaskFromInputs() {
   els.titleInput.value = '';
   els.descInput.value = '';
   render();
-  els.titleInput.focus();
+  if (matchMedia('(max-width: 1050px)').matches) {
+    document.getElementById('composeToggle').setAttribute('aria-expanded', 'false');
+    document.getElementById('composeToggle').focus();
+  } else els.titleInput.focus();
 }
 
 function addLinkTaskFromPrompt() {
@@ -185,9 +188,17 @@ function resetDemo() {
 function bindUi() {
   bindTouchBoard(document.getElementById('board'));
   var toggle = document.getElementById('composeToggle');
+  var searchToggle = document.getElementById('searchToggle');
+  searchToggle.onclick = function() {
+    var open = searchToggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', 'false');
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (open) els.searchInput.focus();
+  };
   toggle.onclick = function() {
     var open = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(open));
+    searchToggle.setAttribute('aria-expanded', 'false');
     if (open) els.titleInput.focus();
   };
   els.stats = document.getElementById('stats');
@@ -196,6 +207,13 @@ function bindUi() {
   els.searchResults = document.getElementById('searchResults');
   els.menuBtn = document.getElementById('menuBtn');
   els.menu = document.getElementById('menu');
+  var compact = matchMedia('(max-width: 1050px)');
+  function placeStats() {
+    if (compact.matches) els.menu.prepend(els.stats);
+    else els.menuBtn.before(els.stats);
+  }
+  placeStats();
+  compact.addEventListener('change', placeStats);
   els.crumbs = document.getElementById('crumbs');
   els.board = document.getElementById('board');
   els.titleInput = document.getElementById('titleInput');
@@ -208,6 +226,8 @@ function bindUi() {
   els.fileInput = document.getElementById('fileInput');
 
   els.menuBtn.addEventListener('click', function(ev) {
+    toggle.setAttribute('aria-expanded', 'false');
+    searchToggle.setAttribute('aria-expanded', 'false');
     ev.stopPropagation();
     els.menu.classList.toggle('open');
   });

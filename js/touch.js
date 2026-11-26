@@ -3,22 +3,50 @@
 function bindTouchBoard(board) {
   var drag, hold, pageTimer, edge = 0, preview, target, reference, placement;
   var frame = 0;
+  var slideFrame = 0;
+  var boardBounds, measuredCard, cardMiddle, lastHitTime = -Infinity;
+  var paintedX, paintedY;
   var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function queueAim() {
     if (!preview || frame) return;
-    frame = requestAnimationFrame(function() {
+    frame = requestAnimationFrame(function(time) {
       frame = 0;
-      aim();
+      if (time - lastHitTime >= 40) {
+        aim();
+        lastHitTime = time;
+      } else {
+        // Finish the pending hit test even if the finger stops moving.
+        queueAim();
+      }
+      paintPreview();
     });
   }
 
+  function paintPreview() {
+    var x = drag.x, y = drag.y;
+    if (x === paintedX && y === paintedY) return;
+    preview.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,calc(-100% - 14px))';
+    paintedX = x;
+    paintedY = y;
+  }
+
+  function invalidateBounds() {
+    boardBounds = measuredCard = null;
+    queueAim();
+  }
+
   function clear() {
+    cancelAnimationFrame(slideFrame);
+    slideFrame = 0;
+    board.classList.remove('touch-paging');
     cancelAnimationFrame(frame);
     frame = 0;
     clearTimeout(hold);
     clearInterval(pageTimer);
     edge = 0;
+    boardBounds = measuredCard = paintedX = paintedY = null;
+    lastHitTime = -Infinity;
     if (target) target.classList.remove('touch-target');
     if (reference) reference.classList.remove('drop-before', 'drop-after');
     if (preview) {
@@ -29,16 +57,46 @@ function bindTouchBoard(board) {
     drag = preview = target = reference = null;
   }
 
+  function page() {
+    if (!target || slideFrame) return;
+    var next = edge > 0 ? target.nextElementSibling : target.previousElementSibling;
+    if (!next) return;
+    var start = board.scrollLeft;
+    var end = Math.min(board.scrollWidth - board.clientWidth, Math.max(0,
+      start + next.getBoundingClientRect().left - board.getBoundingClientRect().left));
+    if (reducedMotion.matches) {
+      board.scrollLeft = end;
+      queueAim();
+      return;
+    }
+    var began = performance.now();
+    function slide(time) {
+      var progress = Math.min(1, Math.max(0, (time - began) / 340));
+      var eased = progress * progress * (3 - 2 * progress);
+      board.scrollLeft = start + (end - start) * eased;
+      slideFrame = progress < 1 ? requestAnimationFrame(slide) : 0;
+      queueAim();
+    }
+    slideFrame = requestAnimationFrame(slide);
+  }
+
   function aim() {
-    var rect = board.getBoundingClientRect();
+    var rect = boardBounds || (boardBounds = board.getBoundingClientRect());
     var x = drag.x, y = drag.y;
     var direction = y >= rect.top && y <= rect.bottom ?
       (x < rect.left + 32 ? -1 : x > rect.right - 32 ? 1 : 0) : 0;
     var hit = document.elementFromPoint(direction ? rect.left + rect.width / 2 : x, y);
     var column = hit && hit.closest('.column');
     var card = !direction && hit ? hit.closest('.card') : null;
-    var position = card && card !== drag.card ? getDropPosition({clientY: y}, card) : null;
-    preview.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,calc(-100% - 14px))';
+    var position = null;
+    if (card && card !== drag.card) {
+      if (card !== measuredCard) {
+        var bounds = card.getBoundingClientRect();
+        cardMiddle = bounds.top + bounds.height / 2;
+        measuredCard = card;
+      }
+      position = y < cardMiddle ? 'before' : 'after';
+    }
     if (target !== column) {
       if (target) target.classList.remove('touch-target');
       target = column;
@@ -53,17 +111,19 @@ function bindTouchBoard(board) {
     if (edge !== direction) {
       clearInterval(pageTimer);
       edge = direction;
-      if (edge) pageTimer = setInterval(function() {
-        var next = target && (edge > 0 ? target.nextElementSibling : target.previousElementSibling);
-        if (next) board.scrollTo({
-          left: board.scrollLeft + next.getBoundingClientRect().left - board.getBoundingClientRect().left,
-          behavior: reducedMotion.matches ? 'auto' : 'smooth'
-        });
-      }, 500);
+      if (edge) pageTimer = setTimeout(function() {
+        page();
+        pageTimer = setInterval(page, 680);
+      }, 200);
     }
   }
 
-  board.addEventListener('scroll', queueAim, {passive: true});
+  // Horizontal paging leaves vertical card midpoints unchanged.
+  window.addEventListener('scroll', function(e) {
+    if (e.target === board) queueAim();
+    else if (preview) invalidateBounds();
+  }, {capture: true, passive: true});
+  window.addEventListener('resize', invalidateBounds);
   board.addEventListener('touchstart', function(e) {
     clear();
     var card = e.target.closest('.card');
@@ -73,12 +133,14 @@ function bindTouchBoard(board) {
     hold = setTimeout(function() {
       if (!card.isConnected) { clear(); return; }
       draggingId = card.dataset.id;
+      board.classList.add('touch-paging');
       preview = document.createElement('div');
       preview.className = 'touch-preview';
       preview.textContent = card.querySelector('.card-title').textContent;
       document.body.appendChild(preview);
       card.classList.add('dragging');
       aim();
+      paintPreview();
     }, 360);
   }, {passive: true});
   board.addEventListener('contextmenu', function(e) { if (drag) e.preventDefault(); });
@@ -103,6 +165,7 @@ function bindTouchBoard(board) {
     var last = e.changedTouches[0];
     drag.x = last.clientX;
     drag.y = last.clientY;
+    boardBounds = measuredCard = null;
     aim();
     var id = drag.card.dataset.id;
     var status = target && target.dataset.status;
