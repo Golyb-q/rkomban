@@ -6,6 +6,7 @@ function bindTouchBoard(board) {
   var slideFrame = 0;
   var boardBounds, measuredCard, cardMiddle, lastHitTime = -Infinity;
   var paintedX, paintedY;
+  var crumb;
   var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   function queueAim() {
@@ -48,7 +49,9 @@ function bindTouchBoard(board) {
     boardBounds = measuredCard = paintedX = paintedY = null;
     lastHitTime = -Infinity;
     if (target) target.classList.remove('touch-target');
-    if (reference) reference.classList.remove('drop-before', 'drop-after');
+    if (reference) reference.classList.remove('drop-before', 'drop-after', 'drop-inside');
+    if (crumb) crumb.classList.remove('crumb-drop');
+    crumb = null;
     if (preview) {
       preview.remove();
       draggingId = null;
@@ -88,6 +91,14 @@ function bindTouchBoard(board) {
     var hit = document.elementFromPoint(direction ? rect.left + rect.width / 2 : x, y);
     var column = hit && hit.closest('.column');
     var card = !direction && hit ? hit.closest('.card') : null;
+    var level = hit && hit.closest('.crumbs button[data-board-id]');
+    if (level && (level.dataset.boardId === state.currentId ||
+        !canMoveToContainer(drag.card.dataset.id, level.dataset.boardId))) level = null;
+    if (crumb !== level) {
+      if (crumb) crumb.classList.remove('crumb-drop');
+      crumb = level;
+      if (crumb) crumb.classList.add('crumb-drop');
+    }
     var position = null;
     if (card && card !== drag.card) {
       if (card !== measuredCard) {
@@ -96,6 +107,7 @@ function bindTouchBoard(board) {
         measuredCard = card;
       }
       position = y < cardMiddle ? 'before' : 'after';
+      if (hit.closest('.nest-zone')) position = 'inside';
     }
     if (target !== column) {
       if (target) target.classList.remove('touch-target');
@@ -134,6 +146,8 @@ function bindTouchBoard(board) {
       if (!card.isConnected) { clear(); return; }
       draggingId = card.dataset.id;
       board.classList.add('touch-paging');
+      var parentCrumb = els.crumbs.querySelector('button:nth-last-of-type(2)');
+      if (parentCrumb) els.crumbs.scrollLeft += parentCrumb.getBoundingClientRect().right - els.crumbs.getBoundingClientRect().right;
       preview = document.createElement('div');
       preview.className = 'touch-preview';
       preview.textContent = card.querySelector('.card-title').textContent;
@@ -171,10 +185,13 @@ function bindTouchBoard(board) {
     var status = target && target.dataset.status;
     var ref = reference && reference.dataset.id;
     var position = placement;
-    var valid = drag.card.isConnected && status && ref !== id;
+    var levelId = crumb && crumb.dataset.boardId;
+    var valid = drag.card.isConnected && (levelId || (status && ref !== id));
     clear();
     if (valid) {
-      logicMoveToColumn(id, status, ref, position);
+      if (levelId) logicMoveToContainer(id, levelId);
+      else if (position === 'inside') logicMoveInside(id, ref);
+      else logicMoveToColumn(id, status, ref, position);
       render({preserveScroll: true});
     }
   }, {passive: false});

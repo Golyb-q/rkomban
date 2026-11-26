@@ -568,6 +568,18 @@ input[type="file"] { display: none; }
     grid-auto-columns: 94%; overflow-x: auto; scroll-snap-type: x mandatory; gap: 8px;
   }
   .board.touch-paging { scroll-snap-type: none; }
+  .touch-paging .card:not(.dragging) .nest-zone {
+    opacity: 1; pointer-events: auto; transform: none; right: 28px;
+    width: auto; min-height: 44px; padding: 0 8px; display: flex; gap: 4px;
+    background: #233e43;
+  }
+  .touch-paging .nest-zone::after {
+    content: 'Внутрь'; position: static; opacity: 1; transform: none;
+    background: none; border: 0; padding: 0; color: inherit; font-size: 13px;
+  }
+  .shell:has(.touch-paging) .crumbs { grid-column: 1 / -1; }
+  .shell:has(.touch-paging) :is(#menuBtn,.sync-indicator) { visibility: hidden; }
+  .shell:has(.touch-paging) .crumbs button { min-height: 44px; }
   .column { scroll-snap-align: start; }
   .column.touch-target { outline: 2px solid var(--accent-2); outline-offset: -3px; }
   .mobile-compose, .mobile-search {

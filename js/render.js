@@ -101,6 +101,7 @@ function buildBreadcrumbs() {
     }
     var btn = document.createElement('button');
     btn.textContent = isRoot(t.id) ? 'Главная' : t.title;
+    btn.dataset.boardId = t.id;
     btn.title = 'Открыть уровень. Во время перетаскивания можно отпустить задачу сюда, чтобы вынести её на этот уровень.';
     btn.addEventListener('click', function() { appNavigateToTask(t.id); });
     btn.addEventListener('dragover', function(ev) {
