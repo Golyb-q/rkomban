@@ -6,7 +6,7 @@ var kanbanSync = (function () {
   var BACKUP = 'rkomban-nostr-backup-v1';
   var RELAYS = 'rkomban-nostr-relays-v1';
   var KIND = 30078, TAG = 'rkomban-board-v1';
-  var DEFAULTS = ['wss://relay.damus.io/', 'wss://nos.lol/', 'wss://relay.primal.net/'];
+  var DEFAULTS = ['wss://nos.lol/', 'wss://nostr.oxtr.dev/', 'wss://relay.nostr.com/', 'wss://nostr.mom/'];
   var config = null, relays = DEFAULTS.slice(), libPromise, ui = {}, timer, busy = false;
   var conflict = null, lastSeen = null, applying = false, ready = false, paused = false;
   var relayRows = new Map();

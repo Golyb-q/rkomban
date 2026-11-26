@@ -51,7 +51,7 @@ function device(net, initial, stored=new Map()){
 }
 test('создание ключа, одна запись на релей, обновление, подключение и конфликт',async()=>{
   const net=makeNetwork(), a=device(net,board('Первая'));await a.click('syncCreate');
-  assert.equal(net.events.size,3);assert.equal(a.el('syncStatus').dataset.tone,'ok');
+  assert.deepEqual([...net.events.keys()], ["wss://nos.lol/","wss://nostr.oxtr.dev/","wss://relay.nostr.com/","wss://nostr.mom/"]);assert.equal(a.el('syncStatus').dataset.tone,'ok');
   const old=[...net.events.values()][0];assert.equal(old.kind,30078);assert.equal(old.tags[0][1],'rkomban-board-v1');assert.ok(!old.content.includes('Первая'));
   a.edit('Вторая');await a.click('syncNow');const next=[...net.events.values()][0];assert.ok(next.created_at>old.created_at);assert.notEqual(next.id,old.id);
   const b=device(net,board('Локальная'));b.el('syncKeyInput').value=key;await b.click('syncConnect');assert.equal(b.el('syncConflict').hidden,false);assert.equal(b.ctx.state.tasks.root.title,'Локальная');await b.click('syncUseRemote');assert.equal(b.ctx.state.tasks.root.title,'Вторая');assert.ok(b.stored.has('rkomban-nostr-backup-v1'));
@@ -61,7 +61,7 @@ test('создание ключа, одна запись на релей, обн
 test('отказ сети не перезаписывает локальные данные; повтор после отказа записи',async()=>{
   const net=makeNetwork(), a=device(net,board('local'));net.online=false;await a.click('syncCreate');assert.equal(net.writes,0);assert.equal(a.ctx.state.tasks.root.title,'local');assert.equal(a.el('syncStatus').dataset.tone,'error');
   net.online=true;net.reject=true;await a.click('syncNow');assert.equal(net.events.size,0);assert.ok(JSON.parse(a.stored.get('rkomban-nostr-sync-v1')).pending);
-  net.reject=false;await a.click('syncNow');assert.equal(net.events.size,3);assert.equal(a.el('syncStatus').dataset.tone,'ok');
+  net.reject=false;await a.click('syncNow');assert.deepEqual([...net.events.keys()], ["wss://nos.lol/","wss://nostr.oxtr.dev/","wss://relay.nostr.com/","wss://nostr.mom/"]);assert.equal(a.el('syncStatus').dataset.tone,'ok');
 });
 test('пустая сеть при подключении существующего ключа не публикует локальную доску автоматически',async()=>{
   const net=makeNetwork(), a=device(net,board('local'));a.el('syncKeyInput').value=key;await a.click('syncConnect');assert.equal(net.writes,0);assert.equal(a.el('syncConflict').hidden,false);assert.equal(a.el('syncUseRemote').hidden,true);

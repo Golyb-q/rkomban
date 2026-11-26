@@ -183,6 +183,13 @@ function resetDemo() {
 /* ==================== UI Binding ==================== */
 
 function bindUi() {
+  bindTouchBoard(document.getElementById('board'));
+  var toggle = document.getElementById('composeToggle');
+  toggle.onclick = function() {
+    var open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) els.titleInput.focus();
+  };
   els.stats = document.getElementById('stats');
   els.searchWrap = document.getElementById('searchWrap');
   els.searchInput = document.getElementById('searchInput');

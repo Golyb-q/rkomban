@@ -35,7 +35,8 @@
 
     <section class="toolbar">
       <nav class="toolbar-row crumbs" id="crumbs"></nav>
-      <div class="toolbar-row composer">
+      <button class="button mobile-compose" id="composeToggle" aria-expanded="false" aria-controls="composer">+ Задача</button>
+      <div class="toolbar-row composer" id="composer">
         <input class="input" id="titleInput" placeholder="Название новой задачи" autocomplete="off" />
         <input class="input" id="descInput" placeholder="Короткое описание или заметка" autocomplete="off" />
         <button class="button primary" id="addBtn">Добавить задачу</button>
@@ -84,6 +85,7 @@
   <script src="js/state.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/touch.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/app.js"></script>
 </body>
