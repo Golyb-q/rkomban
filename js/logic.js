@@ -127,7 +127,7 @@ function logicCreateTask(title, description, parentId) {
     createdAt: now(),
     updatedAt: now()
   };
-  getTask(parentId).children.push(id);
+  getTask(parentId).children.unshift(id);
   recalcAll(true);
   return state.tasks[id];
 }
