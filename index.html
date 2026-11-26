@@ -13,7 +13,7 @@
       <div class="title-wrap">
         <div class="title-search-row">
           <h1>Рекурсивная канбан-доска</h1>
-          <button class="button mobile-search" id="searchToggle" aria-expanded="false" aria-controls="searchWrap">Поиск</button>
+          <button class="button mobile-search" id="searchToggle" aria-label="Поиск задач" title="Поиск задач" aria-expanded="false" aria-controls="searchWrap"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg></button>
           <div class="search-wrap" id="searchWrap">
             <input class="search-input" id="searchInput" placeholder="Поиск задачи по названию или описанию" autocomplete="off" />
             <div class="search-results" id="searchResults"></div>
@@ -36,7 +36,7 @@
 
     <section class="toolbar">
       <nav class="toolbar-row crumbs" id="crumbs"></nav>
-      <button class="button mobile-compose" id="composeToggle" aria-expanded="false" aria-controls="composer">+ Задача</button>
+      <button class="button mobile-compose" id="composeToggle" aria-label="Добавить задачу" title="Добавить задачу" aria-expanded="false" aria-controls="composer">+</button>
       <div class="toolbar-row composer" id="composer">
         <input class="input" id="titleInput" placeholder="Название новой задачи" autocomplete="off" />
         <input class="input" id="descInput" placeholder="Короткое описание или заметка" autocomplete="off" />
